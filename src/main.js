@@ -202,11 +202,33 @@ async function renderDashboard() {
         </article>`).join('') || '<p>Ainda não há comentários.</p>'}
     </div>`;
 
-  document.querySelector('#tab-results').addEventListener('click', () => {
+ document.querySelector('#tab-results').addEventListener('click', () => {
     document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
     document.querySelector('#tab-results').classList.add('active');
-    document.querySelector('#dashboard').style.display = '';
     document.querySelector('#dashboard-status').style.display = '';
+    document.querySelector('#dashboard-status').textContent = '';
+    document.querySelector('#dashboard').style.display = '';
+
+    document.querySelector('#dashboard').innerHTML = `
+      <div class="stats">
+        <div class="stat"><span>Total de avaliações</span><strong>${total}</strong></div>
+        <div class="stat"><span>Média geral</span><strong>${avg} ★</strong></div>
+        <div class="stat"><span>Frentistas ativos</span><strong>${attendants.filter(a => a.ativo).length}</strong></div>
+      </div>
+      <h2>Resultado por frentista</h2>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Frentista</th><th>Média</th><th>Avaliações</th></tr></thead>
+        <tbody>${rows.map(r => `<tr><td>${escapeHtml(r.nome)}</td><td>${r.average}</td><td>${r.count}</td></tr>`).join('')}</tbody>
+      </table></div>
+      <h2>Comentários recentes</h2>
+      <div class="comments">
+        ${reviews.filter(r => r.comentario).slice(0, 30).map(r => `
+          <article>
+            <div class="comment-stars">${'★'.repeat(r.estrelas)}${'☆'.repeat(5-r.estrelas)}</div>
+            <p>${escapeHtml(r.comentario)}</p>
+            <small>${new Date(r.criada_em).toLocaleString('pt-BR')}</small>
+          </article>`).join('') || '<p>Ainda não há comentários.</p>'}
+      </div>`;
   });
 
   document.querySelector('#tab-qrs').addEventListener('click', async () => {
