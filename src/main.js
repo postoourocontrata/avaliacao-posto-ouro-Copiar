@@ -143,6 +143,7 @@ async function renderDashboard() {
     <div class="admin-tabs">
       <button class="admin-tab active" id="tab-results">Resultados</button>
       <button class="admin-tab" id="tab-ranking">Ranking mensal</button>
+      <button class="admin-tab" id="tab-evolution">Evolução individual</button>
       <button class="admin-tab" id="tab-qrs">QR Codes</button>
       <button class="admin-tab" id="tab-register">Cadastrar colaborador</button>
     </div>
@@ -240,6 +241,15 @@ async function renderDashboard() {
     const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
     renderRanking(attendants, reviews, currentMonth);
+  });
+
+  document.querySelector('#tab-evolution').addEventListener('click', () => {
+    document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
+    document.querySelector('#tab-evolution').classList.add('active');
+    document.querySelector('#dashboard-status').style.display = 'none';
+
+    const activeAttendants = attendants.filter(person => person.ativo);
+    renderEvolution(activeAttendants, reviews, activeAttendants[0]?.id || '');
   });
 
   document.querySelector('#tab-qrs').addEventListener('click', async () => {
@@ -341,6 +351,123 @@ function renderRanking(attendants, reviews, monthValue) {
     if (event.target.value) {
       renderRanking(attendants, reviews, event.target.value);
     }
+  });
+}
+
+function renderEvolution(attendants, reviews, attendantId) {
+  const dashboard = document.querySelector('#dashboard');
+  dashboard.style.display = '';
+
+  if (!attendants.length) {
+    dashboard.innerHTML = `
+      <h2>Evolução individual</h2>
+      <p>Não há colaboradores ativos cadastrados.</p>
+    `;
+    return;
+  }
+
+  const selected = attendants.find(person => person.id === attendantId) || attendants[0];
+  const ownReviews = reviews.filter(review => review.frentista_id === selected.id);
+
+  const overallAverage = ownReviews.length
+    ? (ownReviews.reduce((sum, review) => sum + review.estrelas, 0) / ownReviews.length).toFixed(1)
+    : '—';
+
+  const now = new Date();
+  const monthlyData = [];
+
+  for (let i = 11; i >= 0; i--) {
+    const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const year = date.getFullYear();
+    const month = date.getMonth();
+
+    const monthReviews = ownReviews.filter(review => {
+      const reviewDate = new Date(review.criada_em);
+      return reviewDate.getFullYear() === year &&
+        reviewDate.getMonth() === month;
+    });
+
+    const average = monthReviews.length
+      ? monthReviews.reduce((sum, review) => sum + review.estrelas, 0) / monthReviews.length
+      : 0;
+
+    monthlyData.push({
+      label: date.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }),
+      average,
+      count: monthReviews.length
+    });
+  }
+
+  const monthsWithReviews = monthlyData.filter(item => item.count > 0).length;
+
+  dashboard.innerHTML = `
+    <div class="ranking-header">
+      <div>
+        <h2>Evolução individual</h2>
+        <p>Acompanhe o histórico de avaliações de cada frentista nos últimos 12 meses.</p>
+      </div>
+      <div>
+        <label class="field-label" for="evolution-attendant">Selecionar frentista</label>
+        <select id="evolution-attendant">
+          ${attendants.map(person => `
+            <option value="${escapeHtml(person.id)}" ${person.id === selected.id ? 'selected' : ''}>
+              ${escapeHtml(person.nome)}
+            </option>
+          `).join('')}
+        </select>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <span>Total de avaliações</span>
+        <strong>${ownReviews.length}</strong>
+      </div>
+      <div class="stat">
+        <span>Média geral</span>
+        <strong>${overallAverage} ★</strong>
+      </div>
+      <div class="stat">
+        <span>Meses com avaliações</span>
+        <strong>${monthsWithReviews}</strong>
+      </div>
+    </div>
+
+    <h2>Histórico mensal de ${escapeHtml(selected.nome)}</h2>
+    <p>A média mensal é apresentada em uma escala de 0 a 5 estrelas.</p>
+
+    <div class="evolution-chart">
+      ${monthlyData.map(item => `
+        <div class="evolution-row">
+          <div class="evolution-month">${escapeHtml(item.label)}</div>
+          <div class="evolution-track">
+            <div class="evolution-bar" style="width: ${item.average ? (item.average / 5 * 100) : 0}%"></div>
+          </div>
+          <div class="evolution-value">
+            ${item.count ? `${item.average.toFixed(1)} ★` : '—'}
+          </div>
+          <div class="evolution-count">
+            ${item.count} ${item.count === 1 ? 'avaliação' : 'avaliações'}
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    ${ownReviews.length ? `
+      <p class="qr-note">
+        O histórico considera as avaliações recebidas nos últimos 12 meses.
+        Meses sem avaliações aparecem sem média.
+      </p>
+    ` : `
+      <p class="qr-note">
+        Este colaborador ainda não recebeu avaliações.
+        Quando os clientes avaliarem o atendimento, o histórico aparecerá aqui.
+      </p>
+    `}
+  `;
+
+  document.querySelector('#evolution-attendant').addEventListener('change', event => {
+    renderEvolution(attendants, reviews, event.target.value);
   });
 }
 
