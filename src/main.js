@@ -17,7 +17,7 @@ function shell(content) {
         <img src="/logo-posto-ouro.webp" alt="Posto Ouro" class="brand-logo">
         <div>
           <strong>POSTO OURO</strong>
-          <span>Atendimento que faz a diferença</span>
+          <span>Qualidade e confiança em cada parada.</span>
         </div>
       </header>
       ${content}
