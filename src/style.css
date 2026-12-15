@@ -512,3 +512,218 @@ tbody tr:hover {
     max-width: none;
   }
 }
+/* NOVA IDENTIDADE VISUAL - PAINEL POSTO OURO */
+
+body {
+  background: #eef3f7;
+  color: #17324b;
+}
+
+.page {
+  max-width: 1180px;
+  padding-top: 30px;
+}
+
+.brand {
+  margin-bottom: 24px;
+}
+
+.panel {
+  border: 1px solid #e5ebf0;
+  border-radius: 24px;
+  box-shadow: 0 14px 40px rgba(11, 49, 84, 0.08);
+}
+
+.dashboard-head {
+  align-items: center;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #e8edf2;
+}
+
+.dashboard-head h1 {
+  font-size: clamp(25px, 4vw, 32px);
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.dashboard-head .secondary {
+  border: 1px solid #dce5eb;
+  background: #fff;
+  padding: 11px 18px;
+  font-weight: 700;
+}
+
+.dashboard-head .secondary:hover {
+  background: #f0f5f8;
+  border-color: #a9bdca;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 7px;
+  margin: 25px 0;
+  background: #f0f4f7;
+  border-radius: 15px;
+  overflow-x: auto;
+}
+
+.admin-tab {
+  padding: 13px 18px;
+  border-radius: 11px;
+  color: #607588;
+  font-size: 13px;
+  font-weight: 700;
+  transition: all .2s ease;
+}
+
+.admin-tab.active {
+  color: white;
+  background: linear-gradient(135deg, #0b3154, #174d75);
+  box-shadow: 0 4px 12px rgba(11, 49, 84, .2);
+}
+
+.admin-tab:hover:not(.active) {
+  background: #e3ebf0;
+  color: #0b3154;
+}
+
+.stats {
+  gap: 18px;
+  margin: 28px 0;
+}
+
+.stat {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #e5ebef;
+  border-radius: 18px;
+  padding: 23px;
+  background: white;
+  box-shadow: 0 5px 18px rgba(11, 49, 84, .045);
+  transition: transform .2s ease, box-shadow .2s ease;
+}
+
+.stat:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 9px 24px rgba(11, 49, 84, .09);
+}
+
+.stat:nth-child(1) {
+  border-top: 4px solid #174d75;
+  background: linear-gradient(145deg, #ffffff, #edf5fb);
+}
+
+.stat:nth-child(2) {
+  border-top: 4px solid #78a52d;
+  background: linear-gradient(145deg, #ffffff, #f2f8e9);
+}
+
+.stat:nth-child(3) {
+  border-top: 4px solid #c49a32;
+  background: linear-gradient(145deg, #ffffff, #fbf7e9);
+}
+
+.stat span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6b7f90;
+}
+
+.stat strong {
+  margin-top: 12px;
+  font-size: 34px;
+  font-weight: 800;
+  color: #0b3154;
+}
+
+h2 {
+  font-size: 21px;
+  font-weight: 800;
+  margin-top: 30px;
+  margin-bottom: 18px;
+}
+
+.table-wrap {
+  border: 1px solid #e4ebf0;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(11, 49, 84, .035);
+}
+
+table {
+  font-size: 13px;
+}
+
+th {
+  background: #edf3f7;
+  color: #486277;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  font-size: 11px;
+}
+
+td {
+  color: #344f64;
+}
+
+tbody tr {
+  transition: background .2s ease;
+}
+
+tbody tr:hover {
+  background: #f1f7fa;
+}
+
+.comments article {
+  background: white;
+  border: 1px solid #e6edf1;
+  border-left: 4px solid #8caf28;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 4px 12px rgba(11, 49, 84, .035);
+}
+
+.secondary,
+.primary,
+.print-button,
+.download-qr {
+  transition: all .2s ease;
+}
+
+.primary:hover,
+.print-button:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.qr-card {
+  border: 1px solid #e4ebf0;
+  background: linear-gradient(160deg, #fff, #f8fafc);
+}
+
+@media(max-width:650px) {
+  .page {
+    padding: 16px 12px;
+  }
+
+  .panel {
+    border-radius: 17px;
+  }
+
+  .dashboard-head {
+    flex-wrap: wrap;
+  }
+
+  .admin-tabs {
+    margin: 20px 0;
+  }
+
+  .admin-tab {
+    padding: 12px 14px;
+  }
+
+  .stat {
+    padding: 18px;
+  }
+}
