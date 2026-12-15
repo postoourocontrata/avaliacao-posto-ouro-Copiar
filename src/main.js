@@ -141,11 +141,12 @@ async function renderDashboard() {
       <div><div class="eyebrow">GESTÃO DE ATENDIMENTO</div><h1>Dashboard</h1></div>
       <button id="logout" class="secondary">Sair</button>
     </div>
-    <div class="admin-tabs">
-      <button class="admin-tab active" id="tab-results">Resultados</button>
-      <button class="admin-tab" id="tab-qrs">QR Codes</button>
-      <button class="admin-tab" id="tab-register">Cadastrar colaborador</button>
-    </div>
+<div class="admin-tabs">
+  <button class="admin-tab active" id="tab-results">Resultados</button>
+  <button class="admin-tab" id="tab-ranking">Ranking mensal</button>
+  <button class="admin-tab" id="tab-qrs">QR Codes</button>
+  <button class="admin-tab" id="tab-register">Cadastrar colaborador</button>
+</div>
     <p id="dashboard-status">Carregando avaliações...</p>
     <div id="dashboard"></div>
   </section>`);
