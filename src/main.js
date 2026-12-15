@@ -323,3 +323,4 @@ async function renderQrCodes(attendants) {
 
 if (location.pathname.startsWith('/admin')) adminPage();
 else customerPage();
+
