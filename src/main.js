@@ -144,6 +144,7 @@ async function renderDashboard() {
       <button class="admin-tab active" id="tab-results">Resultados</button>
       <button class="admin-tab" id="tab-ranking">Ranking mensal</button>
       <button class="admin-tab" id="tab-evolution">Evolução individual</button>
+      <button class="admin-tab" id="tab-reports">Relatórios mensais</button>
       <button class="admin-tab" id="tab-qrs">QR Codes</button>
       <button class="admin-tab" id="tab-register">Cadastrar colaborador</button>
     </div>
@@ -252,6 +253,17 @@ async function renderDashboard() {
     renderEvolution(activeAttendants, reviews, activeAttendants[0]?.id || '');
   });
 
+  document.querySelector('#tab-reports').addEventListener('click', () => {
+    document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
+    document.querySelector('#tab-reports').classList.add('active');
+    document.querySelector('#dashboard-status').style.display = 'none';
+
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+    renderMonthlyReport(attendants, reviews, currentMonth);
+  });
+
   document.querySelector('#tab-qrs').addEventListener('click', async () => {
     document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
     document.querySelector('#tab-qrs').classList.add('active');
@@ -301,18 +313,9 @@ function renderRanking(attendants, reviews, monthValue) {
     </div>
 
     <div class="stats">
-      <div class="stat">
-        <span>Avaliações no mês</span>
-        <strong>${monthlyReviews.length}</strong>
-      </div>
-      <div class="stat">
-        <span>Frentistas avaliados</span>
-        <strong>${ranking.length}</strong>
-      </div>
-      <div class="stat">
-        <span>Média do mês</span>
-        <strong>${averageMonth} ★</strong>
-      </div>
+      <div class="stat"><span>Avaliações no mês</span><strong>${monthlyReviews.length}</strong></div>
+      <div class="stat"><span>Frentistas avaliados</span><strong>${ranking.length}</strong></div>
+      <div class="stat"><span>Média do mês</span><strong>${averageMonth} ★</strong></div>
     </div>
 
     <h2>Classificação dos frentistas</h2>
@@ -320,14 +323,7 @@ function renderRanking(attendants, reviews, monthValue) {
     ${ranking.length ? `
       <div class="table-wrap">
         <table>
-          <thead>
-            <tr>
-              <th>Posição</th>
-              <th>Frentista</th>
-              <th>Média</th>
-              <th>Avaliações</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Posição</th><th>Frentista</th><th>Média</th><th>Avaliações</th></tr></thead>
           <tbody>
             ${ranking.map((person, index) => `
               <tr>
@@ -342,15 +338,11 @@ function renderRanking(attendants, reviews, monthValue) {
       </div>
     ` : '<p>Ainda não existem avaliações registradas neste mês.</p>'}
 
-    <p class="qr-note">
-      Em caso de empate na média, aparece primeiro quem recebeu mais avaliações.
-    </p>
+    <p class="qr-note">Em caso de empate na média, aparece primeiro quem recebeu mais avaliações.</p>
   `;
 
   document.querySelector('#ranking-month').addEventListener('change', event => {
-    if (event.target.value) {
-      renderRanking(attendants, reviews, event.target.value);
-    }
+    if (event.target.value) renderRanking(attendants, reviews, event.target.value);
   });
 }
 
@@ -359,10 +351,7 @@ function renderEvolution(attendants, reviews, attendantId) {
   dashboard.style.display = '';
 
   if (!attendants.length) {
-    dashboard.innerHTML = `
-      <h2>Evolução individual</h2>
-      <p>Não há colaboradores ativos cadastrados.</p>
-    `;
+    dashboard.innerHTML = `<h2>Evolução individual</h2><p>Não há colaboradores ativos cadastrados.</p>`;
     return;
   }
 
@@ -383,8 +372,7 @@ function renderEvolution(attendants, reviews, attendantId) {
 
     const monthReviews = ownReviews.filter(review => {
       const reviewDate = new Date(review.criada_em);
-      return reviewDate.getFullYear() === year &&
-        reviewDate.getMonth() === month;
+      return reviewDate.getFullYear() === year && reviewDate.getMonth() === month;
     });
 
     const average = monthReviews.length
@@ -419,18 +407,9 @@ function renderEvolution(attendants, reviews, attendantId) {
     </div>
 
     <div class="stats">
-      <div class="stat">
-        <span>Total de avaliações</span>
-        <strong>${ownReviews.length}</strong>
-      </div>
-      <div class="stat">
-        <span>Média geral</span>
-        <strong>${overallAverage} ★</strong>
-      </div>
-      <div class="stat">
-        <span>Meses com avaliações</span>
-        <strong>${monthsWithReviews}</strong>
-      </div>
+      <div class="stat"><span>Total de avaliações</span><strong>${ownReviews.length}</strong></div>
+      <div class="stat"><span>Média geral</span><strong>${overallAverage} ★</strong></div>
+      <div class="stat"><span>Meses com avaliações</span><strong>${monthsWithReviews}</strong></div>
     </div>
 
     <h2>Histórico mensal de ${escapeHtml(selected.nome)}</h2>
@@ -443,31 +422,190 @@ function renderEvolution(attendants, reviews, attendantId) {
           <div class="evolution-track">
             <div class="evolution-bar" style="width: ${item.average ? (item.average / 5 * 100) : 0}%"></div>
           </div>
-          <div class="evolution-value">
-            ${item.count ? `${item.average.toFixed(1)} ★` : '—'}
-          </div>
-          <div class="evolution-count">
-            ${item.count} ${item.count === 1 ? 'avaliação' : 'avaliações'}
-          </div>
+          <div class="evolution-value">${item.count ? `${item.average.toFixed(1)} ★` : '—'}</div>
+          <div class="evolution-count">${item.count} ${item.count === 1 ? 'avaliação' : 'avaliações'}</div>
         </div>
       `).join('')}
     </div>
 
-    ${ownReviews.length ? `
-      <p class="qr-note">
-        O histórico considera as avaliações recebidas nos últimos 12 meses.
-        Meses sem avaliações aparecem sem média.
-      </p>
-    ` : `
-      <p class="qr-note">
-        Este colaborador ainda não recebeu avaliações.
-        Quando os clientes avaliarem o atendimento, o histórico aparecerá aqui.
-      </p>
-    `}
+    <p class="qr-note">
+      ${ownReviews.length
+        ? 'O histórico considera as avaliações recebidas nos últimos 12 meses. Meses sem avaliações aparecem sem média.'
+        : 'Este colaborador ainda não recebeu avaliações. Quando os clientes avaliarem o atendimento, o histórico aparecerá aqui.'}
+    </p>
   `;
 
   document.querySelector('#evolution-attendant').addEventListener('change', event => {
     renderEvolution(attendants, reviews, event.target.value);
+  });
+}
+
+function renderMonthlyReport(attendants, reviews, monthValue) {
+  const dashboard = document.querySelector('#dashboard');
+  dashboard.style.display = '';
+
+  const [year, month] = monthValue.split('-').map(Number);
+  const previousDate = new Date(year, month - 2, 1);
+  const previousMonthValue = `${previousDate.getFullYear()}-${String(previousDate.getMonth() + 1).padStart(2, '0')}`;
+
+  const selectedReviews = reviews.filter(review => {
+    const date = new Date(review.criada_em);
+    return date.getFullYear() === year && date.getMonth() + 1 === month;
+  });
+
+  const previousReviews = reviews.filter(review => {
+    const date = new Date(review.criada_em);
+    return date.getFullYear() === previousDate.getFullYear() &&
+      date.getMonth() === previousDate.getMonth();
+  });
+
+  const average = selectedReviews.length
+    ? selectedReviews.reduce((sum, review) => sum + review.estrelas, 0) / selectedReviews.length
+    : 0;
+
+  const previousAverage = previousReviews.length
+    ? previousReviews.reduce((sum, review) => sum + review.estrelas, 0) / previousReviews.length
+    : null;
+
+  let comparison = 'Sem dados no mês anterior';
+
+  if (previousAverage !== null) {
+    const difference = average - previousAverage;
+
+    if (!selectedReviews.length) {
+      comparison = 'Ainda sem avaliações neste mês';
+    } else if (Math.abs(difference) < 0.05) {
+      comparison = 'Sem alteração na média';
+    } else {
+      comparison = `${difference > 0 ? '+' : ''}${difference.toFixed(1)} ★ em relação ao mês anterior`;
+    }
+  }
+
+  const evaluatedCount = new Set(selectedReviews.map(review => review.frentista_id)).size;
+
+  const attendantRows = attendants
+    .filter(person => person.ativo)
+    .map(person => {
+      const ownReviews = selectedReviews.filter(review => review.frentista_id === person.id);
+      const ownAverage = ownReviews.length
+        ? (ownReviews.reduce((sum, review) => sum + review.estrelas, 0) / ownReviews.length).toFixed(1)
+        : '—';
+
+      return {
+        nome: person.nome,
+        count: ownReviews.length,
+        average: ownAverage
+      };
+    })
+    .sort((a, b) => (Number(b.average) || 0) - (Number(a.average) || 0));
+
+  const attendantNames = new Map(attendants.map(person => [person.id, person.nome]));
+
+  const comments = selectedReviews
+    .filter(review => review.comentario && review.comentario.trim())
+    .slice(0, 50);
+
+  const monthLabel = new Date(year, month - 1, 1)
+    .toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+
+  const generatedAt = new Date().toLocaleString('pt-BR');
+
+  dashboard.innerHTML = `
+    <div class="ranking-header report-controls">
+      <div>
+        <h2>Relatórios mensais</h2>
+        <p>Consulte os resultados e acompanhe a qualidade do atendimento.</p>
+      </div>
+      <div>
+        <label class="field-label" for="report-month">Mês de referência</label>
+        <input type="month" id="report-month" value="${monthValue}">
+      </div>
+    </div>
+
+    <section id="monthly-report-print" class="monthly-report-print">
+      <div class="report-heading">
+        <h2>POSTO OURO</h2>
+        <h3>Relatório mensal de avaliações</h3>
+        <p class="report-period">${escapeHtml(monthLabel)}</p>
+        <small>Relatório gerado em ${escapeHtml(generatedAt)}</small>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <span>Total de avaliações</span>
+          <strong>${selectedReviews.length}</strong>
+        </div>
+        <div class="stat">
+          <span>Média do mês</span>
+          <strong>${selectedReviews.length ? average.toFixed(1) : '—'} ★</strong>
+        </div>
+        <div class="stat">
+          <span>Frentistas avaliados</span>
+          <strong>${evaluatedCount}</strong>
+        </div>
+      </div>
+
+      <div class="report-comparison">
+        <strong>Comparação com o mês anterior</strong>
+        <p>${escapeHtml(comparison)}</p>
+        <small>
+          ${previousAverage === null
+            ? 'Não há avaliações registradas no mês anterior.'
+            : `Média anterior: ${previousAverage.toFixed(1)} ★ (${previousReviews.length} avaliações).`}
+        </small>
+      </div>
+
+      <h2>Resultado por frentista</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Frentista</th><th>Média</th><th>Avaliações</th></tr>
+          </thead>
+          <tbody>
+            ${attendantRows.map(person => `
+              <tr>
+                <td>${escapeHtml(person.nome)}</td>
+                <td>${person.average === '—' ? '—' : `${person.average} ★`}</td>
+                <td>${person.count}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Comentários do mês</h2>
+      <div class="comments">
+        ${comments.length ? comments.map(review => `
+          <article>
+            <div class="comment-stars">${'★'.repeat(review.estrelas)}${'☆'.repeat(5 - review.estrelas)}</div>
+            <p>${escapeHtml(review.comentario)}</p>
+            <small>
+              ${escapeHtml(attendantNames.get(review.frentista_id) || 'Frentista')}
+              • ${new Date(review.criada_em).toLocaleDateString('pt-BR')}
+            </small>
+          </article>
+        `).join('') : '<p>Não há comentários registrados neste mês.</p>'}
+      </div>
+    </section>
+
+    <div class="report-controls no-print">
+      <button id="print-report" class="primary">Imprimir / Salvar em PDF</button>
+      <p class="qr-note">Ao abrir a impressão, escolha “Salvar como PDF” para guardar o relatório.</p>
+    </div>
+  `;
+
+  document.querySelector('#report-month').addEventListener('change', event => {
+    if (event.target.value) {
+      renderMonthlyReport(attendants, reviews, event.target.value);
+    }
+  });
+
+  document.querySelector('#print-report').addEventListener('click', () => {
+    document.body.classList.add('report-print-mode');
+    window.addEventListener('afterprint', () => {
+      document.body.classList.remove('report-print-mode');
+    }, { once: true });
+    window.print();
   });
 }
 
