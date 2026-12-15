@@ -194,3 +194,156 @@ footer{text-align:center;color:#8b9aa5;font-size:12px;padding:25px 0 4px}.login-
     width: 100%;
   }
 }
+/* NOVO VISUAL - PAINEL POSTO OURO */
+
+body {
+  background: #f3f6fa;
+}
+
+.page {
+  max-width: 1100px;
+}
+
+.panel {
+  border: 1px solid #e8edf2;
+  border-radius: 22px;
+  box-shadow: 0 12px 40px rgba(16, 42, 67, 0.07);
+}
+
+.dashboard-head {
+  padding-bottom: 20px;
+  border-bottom: 1px solid #edf0f3;
+}
+
+.dashboard-head h1 {
+  font-size: 30px;
+  letter-spacing: -0.8px;
+}
+
+.eyebrow {
+  color: #b18a25;
+  letter-spacing: 2.5px;
+}
+
+.admin-tabs {
+  gap: 8px;
+  border: 0;
+  background: #f1f4f7;
+  padding: 6px;
+  border-radius: 13px;
+  overflow-x: auto;
+}
+
+.admin-tab {
+  border: 0;
+  border-radius: 9px;
+  padding: 12px 17px;
+  white-space: nowrap;
+  transition: 0.2s;
+}
+
+.admin-tab.active {
+  background: #0b3154;
+  color: white;
+  border: 0;
+  box-shadow: 0 3px 10px #0b315426;
+}
+
+.admin-tab:hover:not(.active) {
+  background: #e4eaf0;
+  color: #0b3154;
+}
+
+.stats {
+  gap: 16px;
+  margin: 25px 0;
+}
+
+.stat {
+  background: linear-gradient(145deg, #f7f9fb, #edf2f6);
+  border: 1px solid #e6edf2;
+  border-radius: 16px;
+  padding: 21px;
+}
+
+.stat strong {
+  font-size: 30px;
+  letter-spacing: -1px;
+}
+
+h2 {
+  letter-spacing: -0.3px;
+}
+
+.table-wrap {
+  border: 1px solid #e8edf2;
+  border-radius: 14px;
+  overflow-x: auto;
+}
+
+table {
+  background: white;
+}
+
+th {
+  background: #f5f7f9;
+  padding: 15px 12px;
+}
+
+td {
+  padding: 15px 12px;
+}
+
+tbody tr:hover {
+  background: #f8fafc;
+}
+
+.comments article {
+  padding: 17px;
+  margin-bottom: 10px;
+  background: #f7f9fb;
+  border: 1px solid #edf0f3;
+  border-radius: 13px;
+}
+
+.secondary {
+  transition: 0.2s;
+}
+
+.secondary:hover {
+  background: #f1f4f7;
+}
+
+.qr-card {
+  border-radius: 17px;
+  box-shadow: 0 5px 18px rgba(16, 42, 67, 0.05);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.qr-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 25px rgba(16, 42, 67, 0.1);
+}
+
+@media(max-width:520px) {
+  .page {
+    padding: 16px 12px;
+  }
+
+  .dashboard-head h1 {
+    font-size: 25px;
+  }
+
+  .admin-tabs {
+    gap: 4px;
+  }
+
+  .admin-tab {
+    padding: 11px 12px;
+    font-size: 12px;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+  }
+}
