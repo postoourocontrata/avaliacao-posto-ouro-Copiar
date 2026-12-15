@@ -11,7 +11,19 @@ const params = new URLSearchParams(location.search);
 const qrToken = params.get('qr');
 
 function shell(content) {
-  app.innerHTML = `<main class="page"><header class="brand"><div class="brand-mark">O</div><div><strong>POSTO OURO</strong><span>Atendimento que faz a diferença</span></div></header>${content}<footer>Time Ouro, juntos por um ambiente melhor.</footer></main>`;
+  app.innerHTML = `
+    <main class="page">
+      <header class="brand">
+        <img src="/logo-posto-ouro.webp" alt="Posto Ouro" class="brand-logo">
+        <div>
+          <strong>POSTO OURO</strong>
+          <span>Atendimento que faz a diferença</span>
+        </div>
+      </header>
+      ${content}
+      <footer>Time Ouro, juntos por um ambiente melhor.</footer>
+    </main>
+  `;
 }
 
 function escapeHtml(value = '') {
