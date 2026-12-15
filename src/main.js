@@ -1,3 +1,4 @@
+
 import { createClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
 import './style.css';
@@ -143,6 +144,7 @@ async function renderDashboard() {
     <div class="admin-tabs">
       <button class="admin-tab active" id="tab-results">Resultados</button>
       <button class="admin-tab" id="tab-qrs">QR Codes</button>
+      <button class="admin-tab" id="tab-register">Cadastrar colaborador</button>
     </div>
     <p id="dashboard-status">Carregando avaliações...</p>
     <div id="dashboard"></div>
@@ -201,17 +203,72 @@ async function renderDashboard() {
     </div>`;
 
   document.querySelector('#tab-results').addEventListener('click', () => {
+    document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
     document.querySelector('#tab-results').classList.add('active');
-    document.querySelector('#tab-qrs').classList.remove('active');
     document.querySelector('#dashboard').style.display = '';
     document.querySelector('#dashboard-status').style.display = '';
   });
 
   document.querySelector('#tab-qrs').addEventListener('click', async () => {
+    document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
     document.querySelector('#tab-qrs').classList.add('active');
-    document.querySelector('#tab-results').classList.remove('active');
     document.querySelector('#dashboard-status').style.display = 'none';
     await renderQrCodes(attendants);
+  });
+
+  document.querySelector('#tab-register').addEventListener('click', renderRegistration);
+}
+
+async function renderRegistration() {
+  const dashboard = document.querySelector('#dashboard');
+
+  document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
+  document.querySelector('#tab-register').classList.add('active');
+  document.querySelector('#dashboard-status').style.display = 'none';
+
+  dashboard.style.display = '';
+  dashboard.innerHTML = `
+    <h2>Cadastrar colaborador</h2>
+    <p>Informe o nome completo do novo frentista.</p>
+    <form id="register-form" class="login-form">
+      <label class="field-label" for="new-name">Nome completo</label>
+      <input id="new-name" type="text" required minlength="3" maxlength="150" placeholder="Nome do colaborador">
+      <button class="primary" type="submit">Cadastrar colaborador</button>
+      <p id="register-feedback" class="feedback" aria-live="polite"></p>
+    </form>
+  `;
+
+  document.querySelector('#register-form').addEventListener('submit', async e => {
+    e.preventDefault();
+
+    const button = e.currentTarget.querySelector('button');
+    const feedback = document.querySelector('#register-feedback');
+    const nome = document.querySelector('#new-name').value.trim();
+
+    if (nome.length < 3) {
+      feedback.textContent = 'Informe o nome completo do colaborador.';
+      return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'Cadastrando...';
+
+    const { data, error } = await supabase.rpc('cadastrar_frentista', {
+      p_nome: nome
+    });
+
+    if (error || !data?.length) {
+      feedback.textContent = error?.message || 'Não foi possível confirmar o cadastro. Atualize a página e confira a lista antes de tentar novamente.';
+      button.disabled = false;
+      button.textContent = 'Cadastrar colaborador';
+      console.error(error);
+      return;
+    }
+
+    feedback.textContent = 'Cadastro realizado! Atualizando os QR Codes...';
+
+    await renderDashboard();
+    document.querySelector('#tab-qrs').click();
   });
 }
 
@@ -244,7 +301,7 @@ async function renderQrCodes(attendants) {
         <button id="print-qrs" class="primary print-button">Imprimir todos</button>
       </div>
       <div id="qr-print-area" class="qr-grid">
-        ${cards.map((card, index) => `
+        ${cards.map(card => `
           <article class="qr-card">
             <img src="${card.image}" alt="QR Code de ${escapeHtml(card.nome)}">
             <h3>${escapeHtml(card.nome)}</h3>
