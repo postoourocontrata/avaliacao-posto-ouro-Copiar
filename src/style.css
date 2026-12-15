@@ -347,3 +347,168 @@ tbody tr:hover {
     grid-template-columns: 1fr;
   }
 }
+/* RELATÓRIO MENSAL - POSTO OURO */
+
+.report-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+
+.report-controls input {
+  max-width: 220px;
+}
+
+.report-heading {
+  text-align: center;
+  padding: 20px 0;
+  margin-bottom: 24px;
+  border-bottom: 2px solid #0b3154;
+}
+
+.report-heading h2 {
+  color: #0b3154;
+  margin: 8px 0;
+  font-size: 23px;
+}
+
+.report-heading h3 {
+  color: #6b9228;
+  margin: 8px 0;
+  font-size: 17px;
+}
+
+.report-period {
+  color: #718493;
+  font-size: 13px;
+}
+
+.report-comparison {
+  background: #f2f6f8;
+  border: 1px solid #e3eaf0;
+  border-radius: 13px;
+  padding: 17px;
+  margin: 20px 0;
+}
+
+.report-comparison p {
+  margin: 5px 0;
+}
+
+.report-print-button {
+  width: auto;
+  margin: 15px 0;
+  padding: 12px 20px;
+  background: #6b9228;
+}
+
+.monthly-report-print h2 {
+  margin-top: 25px;
+}
+
+.monthly-report-print .stats {
+  margin: 20px 0;
+}
+
+.monthly-report-print .stat {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+/* IMPRESSÃO DO RELATÓRIO EM A4 */
+@media print {
+
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  body.report-print-mode {
+    background: white !important;
+    min-width: 0;
+  }
+
+  body.report-print-mode * {
+    visibility: hidden !important;
+  }
+
+  body.report-print-mode #monthly-report-print,
+  body.report-print-mode #monthly-report-print * {
+    visibility: visible !important;
+  }
+
+  body.report-print-mode #monthly-report-print {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: white !important;
+  }
+
+  body.report-print-mode .report-controls,
+  body.report-print-mode .no-print,
+  body.report-print-mode .brand,
+  body.report-print-mode footer,
+  body.report-print-mode .dashboard-head,
+  body.report-print-mode .admin-tabs {
+    display: none !important;
+  }
+
+  body.report-print-mode #monthly-report-print .stats {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  body.report-print-mode #monthly-report-print .stat {
+    display: block !important;
+    padding: 10px !important;
+    background: #f2f6f8 !important;
+    border: 1px solid #e3eaf0 !important;
+  }
+
+  body.report-print-mode #monthly-report-print .table-wrap {
+    display: block !important;
+    overflow: visible !important;
+  }
+
+  body.report-print-mode #monthly-report-print .comments {
+    display: block !important;
+  }
+
+  body.report-print-mode #monthly-report-print table {
+    font-size: 10pt !important;
+  }
+
+  body.report-print-mode #monthly-report-print th,
+  body.report-print-mode #monthly-report-print td {
+    padding: 8px 6px !important;
+  }
+
+  body.report-print-mode #monthly-report-print .stat,
+  body.report-print-mode #monthly-report-print article,
+  body.report-print-mode #monthly-report-print tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+@media(max-width:520px) {
+  .report-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .report-controls input,
+  .report-print-button {
+    width: 100%;
+    max-width: none;
+  }
+}
