@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import QRCode from 'qrcode';
 import './style.css';
 
 const url = import.meta.env.VITE_SUPABASE_URL;
@@ -12,9 +13,13 @@ const qrToken = params.get('qr');
 function shell(content) {
   app.innerHTML = `<main class="page"><header class="brand"><div class="brand-mark">O</div><div><strong>POSTO OURO</strong><span>Atendimento que faz a diferença</span></div></header>${content}<footer>Time Ouro, juntos por um ambiente melhor.</footer></main>`;
 }
+
 function escapeHtml(value = '') {
-  return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return String(value).replace(/[&<>"']/g, c => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  }[c]));
 }
+
 function setupError() {
   shell(`<section class="panel"><h1>Estamos preparando tudo!</h1><p>O sistema ainda precisa ser configurado para receber avaliações. Tente novamente mais tarde.</p></section>`);
 }
@@ -24,13 +29,18 @@ async function customerPage() {
     shell(`<section class="panel center"><div class="eyebrow">SUA OPINIÃO É IMPORTANTE</div><h1>Como foi seu atendimento?</h1><p>Para avaliar, utilize o QR Code individual disponibilizado pelo frentista.</p></section>`);
     return;
   }
+
   shell(`<section class="panel center"><div class="eyebrow">AVALIAÇÃO DE ATENDIMENTO</div><h1>Carregando...</h1></section>`);
+
   const { data: attendant, error } = await supabase.rpc('buscar_frentista_por_qr', { p_token: qrToken });
+
   if (error || !attendant?.length) {
     shell(`<section class="panel center"><h1>QR Code não encontrado</h1><p>Confira se o código está correto ou solicite ajuda a um colaborador.</p></section>`);
     return;
   }
+
   const person = attendant[0];
+
   shell(`
     <section class="panel center">
       <div class="eyebrow">SUA OPINIÃO É MUITO IMPORTANTE</div>
@@ -47,80 +57,200 @@ async function customerPage() {
       <p id="feedback" class="feedback" aria-live="polite"></p>
       <small class="privacy">Sua avaliação não solicita seu nome ou dados pessoais.</small>
     </section>`);
+
   let rating = 0;
   const labels = ['', 'Precisamos melhorar', 'Regular', 'Bom', 'Muito bom', 'Excelente'];
   const stars = [...document.querySelectorAll('.star')];
+
   stars.forEach(button => button.addEventListener('click', () => {
     rating = Number(button.dataset.rating);
     stars.forEach(s => s.classList.toggle('selected', Number(s.dataset.rating) <= rating));
     document.querySelector('#rating-label').textContent = labels[rating];
     document.querySelector('#send').disabled = false;
   }));
+
   document.querySelector('#send').addEventListener('click', async () => {
     const send = document.querySelector('#send');
     const feedback = document.querySelector('#feedback');
     send.disabled = true;
     send.textContent = 'Enviando...';
+
     const comment = document.querySelector('#comment').value.trim() || null;
     const { error: sendError } = await supabase.rpc('enviar_avaliacao', {
       p_token: qrToken, p_estrelas: rating, p_comentario: comment
     });
+
     if (sendError) {
       feedback.textContent = 'Não foi possível enviar agora. Tente novamente.';
       send.disabled = false;
       send.textContent = 'Enviar avaliação';
       return;
     }
+
     shell(`<section class="panel center success"><div class="success-icon">✓</div><h1>Obrigado pela avaliação!</h1><p>Sua opinião ajuda o Posto Ouro a oferecer um atendimento cada vez melhor.</p></section>`);
   });
 }
 
 async function adminPage() {
   if (!supabase) return setupError();
+
   shell(`<section class="panel"><div class="eyebrow">ÁREA RESTRITA</div><h1>Painel administrativo</h1><p>Entre com o usuário e a senha cadastrados no Supabase.</p>
-    <form id="login" class="login-form"><label class="field-label">E-mail</label><input id="email" type="email" required autocomplete="username" placeholder="seu e-mail"><label class="field-label">Senha</label><input id="password" type="password" required autocomplete="current-password" placeholder="Sua senha"><button class="primary">Entrar</button><p id="feedback" class="feedback"></p></form></section>`);
+    <form id="login" class="login-form">
+      <label class="field-label">E-mail</label>
+      <input id="email" type="email" required autocomplete="username" placeholder="seu e-mail">
+      <label class="field-label">Senha</label>
+      <input id="password" type="password" required autocomplete="current-password" placeholder="Sua senha">
+      <button class="primary">Entrar</button>
+      <p id="feedback" class="feedback"></p>
+    </form></section>`);
+
   document.querySelector('#login').addEventListener('submit', async e => {
     e.preventDefault();
     const feedback = document.querySelector('#feedback');
     feedback.textContent = 'Verificando acesso...';
+
     const { error } = await supabase.auth.signInWithPassword({
       email: document.querySelector('#email').value,
       password: document.querySelector('#password').value
     });
+
     if (error) {
       feedback.textContent = 'Não foi possível entrar. Confira o e-mail e a senha.';
       return;
     }
+
     await renderDashboard();
   });
 }
 
 async function renderDashboard() {
-  shell(`<section class="panel"><div class="dashboard-head"><div><div class="eyebrow">GESTÃO DE ATENDIMENTO</div><h1>Dashboard</h1></div><button id="logout" class="secondary">Sair</button></div><p id="dashboard-status">Carregando avaliações...</p><div id="dashboard"></div></section>`);
+  shell(`<section class="panel">
+    <div class="dashboard-head">
+      <div><div class="eyebrow">GESTÃO DE ATENDIMENTO</div><h1>Dashboard</h1></div>
+      <button id="logout" class="secondary">Sair</button>
+    </div>
+    <div class="admin-tabs">
+      <button class="admin-tab active" id="tab-results">Resultados</button>
+      <button class="admin-tab" id="tab-qrs">QR Codes</button>
+    </div>
+    <p id="dashboard-status">Carregando avaliações...</p>
+    <div id="dashboard"></div>
+  </section>`);
+
   document.querySelector('#logout').addEventListener('click', async () => {
     await supabase.auth.signOut();
     adminPage();
   });
+
   const [{ data: attendants, error: aError }, { data: reviews, error: rError }] = await Promise.all([
-    supabase.from('frentistas').select('id,nome,ativo').order('nome'),
-    supabase.from('avaliacoes').select('frentista_id,estrelas,comentario,criada_em').order('criada_em', { ascending: false })
+    supabase.rpc('listar_frentistas_com_qr'),
+    supabase.from('avaliacoes')
+      .select('frentista_id,estrelas,comentario,criada_em')
+      .order('criada_em', { ascending: false })
   ]);
+
   if (aError || rError) {
-    document.querySelector('#dashboard-status').textContent = 'O acesso aos dados ainda precisa ser liberado nas políticas de segurança do Supabase. Não altere essas permissões sem configurar o perfil de administrador.';
+    document.querySelector('#dashboard-status').textContent =
+      'Não foi possível carregar os dados. Confira se este usuário está autorizado como administrador no Supabase.';
     return;
   }
+
   const total = reviews.length;
-  const avg = total ? (reviews.reduce((s,r) => s + r.estrelas, 0) / total).toFixed(1) : '—';
+  const avg = total ? (reviews.reduce((s, r) => s + r.estrelas, 0) / total).toFixed(1) : '—';
+
   const rows = attendants.map(person => {
     const own = reviews.filter(r => r.frentista_id === person.id);
-    const average = own.length ? (own.reduce((s,r) => s + r.estrelas, 0) / own.length).toFixed(1) : '—';
+    const average = own.length
+      ? (own.reduce((s, r) => s + r.estrelas, 0) / own.length).toFixed(1)
+      : '—';
     return { ...person, count: own.length, average };
-  }).sort((a,b) => (Number(b.average)||0) - (Number(a.average)||0));
+  }).sort((a, b) => (Number(b.average) || 0) - (Number(a.average) || 0));
+
   document.querySelector('#dashboard-status').textContent = '';
+
   document.querySelector('#dashboard').innerHTML = `
-    <div class="stats"><div class="stat"><span>Total de avaliações</span><strong>${total}</strong></div><div class="stat"><span>Média geral</span><strong>${avg} ★</strong></div><div class="stat"><span>Frentistas ativos</span><strong>${attendants.filter(a=>a.ativo).length}</strong></div></div>
-    <h2>Resultado por frentista</h2><div class="table-wrap"><table><thead><tr><th>Frentista</th><th>Média</th><th>Avaliações</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escapeHtml(r.nome)}</td><td>${r.average}</td><td>${r.count}</td></tr>`).join('')}</tbody></table></div>
-    <h2>Comentários recentes</h2><div class="comments">${reviews.filter(r=>r.comentario).slice(0,30).map(r=>`<article><div class="comment-stars">${'★'.repeat(r.estrelas)}${'☆'.repeat(5-r.estrelas)}</div><p>${escapeHtml(r.comentario)}</p><small>${new Date(r.criada_em).toLocaleString('pt-BR')}</small></article>`).join('') || '<p>Ainda não há comentários.</p>'}</div>`;
+    <div class="stats">
+      <div class="stat"><span>Total de avaliações</span><strong>${total}</strong></div>
+      <div class="stat"><span>Média geral</span><strong>${avg} ★</strong></div>
+      <div class="stat"><span>Frentistas ativos</span><strong>${attendants.filter(a => a.ativo).length}</strong></div>
+    </div>
+    <h2>Resultado por frentista</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Frentista</th><th>Média</th><th>Avaliações</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td>${escapeHtml(r.nome)}</td><td>${r.average}</td><td>${r.count}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <h2>Comentários recentes</h2>
+    <div class="comments">
+      ${reviews.filter(r => r.comentario).slice(0, 30).map(r => `
+        <article>
+          <div class="comment-stars">${'★'.repeat(r.estrelas)}${'☆'.repeat(5-r.estrelas)}</div>
+          <p>${escapeHtml(r.comentario)}</p>
+          <small>${new Date(r.criada_em).toLocaleString('pt-BR')}</small>
+        </article>`).join('') || '<p>Ainda não há comentários.</p>'}
+    </div>`;
+
+  document.querySelector('#tab-results').addEventListener('click', () => {
+    document.querySelector('#tab-results').classList.add('active');
+    document.querySelector('#tab-qrs').classList.remove('active');
+    document.querySelector('#dashboard').style.display = '';
+    document.querySelector('#dashboard-status').style.display = '';
+  });
+
+  document.querySelector('#tab-qrs').addEventListener('click', async () => {
+    document.querySelector('#tab-qrs').classList.add('active');
+    document.querySelector('#tab-results').classList.remove('active');
+    document.querySelector('#dashboard-status').style.display = 'none';
+    await renderQrCodes(attendants);
+  });
+}
+
+async function renderQrCodes(attendants) {
+  const dashboard = document.querySelector('#dashboard');
+  dashboard.style.display = '';
+  dashboard.innerHTML = '<p>Gerando QR Codes individuais...</p>';
+
+  try {
+    const activeAttendants = attendants.filter(person => person.ativo);
+
+    const cards = await Promise.all(activeAttendants.map(async person => {
+      const link = `${location.origin}/?qr=${encodeURIComponent(person.qr_token)}`;
+      const image = await QRCode.toDataURL(link, {
+        width: 320,
+        margin: 2,
+        errorCorrectionLevel: 'H',
+        color: { dark: '#092d50', light: '#ffffff' }
+      });
+
+      return { nome: person.nome, image, link };
+    }));
+
+    dashboard.innerHTML = `
+      <div class="qr-toolbar no-print">
+        <div>
+          <h2>QR Codes dos frentistas</h2>
+          <p>Cada código identifica individualmente o atendimento.</p>
+        </div>
+        <button id="print-qrs" class="primary print-button">Imprimir todos</button>
+      </div>
+      <div id="qr-print-area" class="qr-grid">
+        ${cards.map((card, index) => `
+          <article class="qr-card">
+            <img src="${card.image}" alt="QR Code de ${escapeHtml(card.nome)}">
+            <h3>${escapeHtml(card.nome)}</h3>
+            <p>APONTE A CÂMERA E AVALIE</p>
+            <a class="download-qr no-print" href="${card.image}" download="QR-${escapeHtml(card.nome.replace(/[^a-z0-9]/gi, '-'))}.png">Baixar PNG</a>
+          </article>
+        `).join('')}
+      </div>
+      ${cards.length ? '' : '<p>Nenhum frentista ativo encontrado.</p>'}
+      <p class="qr-note no-print">Os códigos são individuais. Entregue a cada frentista somente o seu próprio QR Code.</p>`;
+
+    document.querySelector('#print-qrs').addEventListener('click', () => window.print());
+
+  } catch (error) {
+    dashboard.innerHTML = '<p class="feedback">Não foi possível gerar os QR Codes. Atualize a página e tente novamente.</p>';
+    console.error(error);
+  }
 }
 
 if (location.pathname.startsWith('/admin')) adminPage();
