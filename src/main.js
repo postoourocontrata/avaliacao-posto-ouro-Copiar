@@ -1,4 +1,3 @@
-
 import { createClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
 import './style.css';
@@ -141,12 +140,12 @@ async function renderDashboard() {
       <div><div class="eyebrow">GESTÃO DE ATENDIMENTO</div><h1>Dashboard</h1></div>
       <button id="logout" class="secondary">Sair</button>
     </div>
-<div class="admin-tabs">
-  <button class="admin-tab active" id="tab-results">Resultados</button>
-  <button class="admin-tab" id="tab-ranking">Ranking mensal</button>
-  <button class="admin-tab" id="tab-qrs">QR Codes</button>
-  <button class="admin-tab" id="tab-register">Cadastrar colaborador</button>
-</div>
+    <div class="admin-tabs">
+      <button class="admin-tab active" id="tab-results">Resultados</button>
+      <button class="admin-tab" id="tab-ranking">Ranking mensal</button>
+      <button class="admin-tab" id="tab-qrs">QR Codes</button>
+      <button class="admin-tab" id="tab-register">Cadastrar colaborador</button>
+    </div>
     <p id="dashboard-status">Carregando avaliações...</p>
     <div id="dashboard"></div>
   </section>`);
@@ -203,7 +202,7 @@ async function renderDashboard() {
         </article>`).join('') || '<p>Ainda não há comentários.</p>'}
     </div>`;
 
- document.querySelector('#tab-results').addEventListener('click', () => {
+  document.querySelector('#tab-results').addEventListener('click', () => {
     document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
     document.querySelector('#tab-results').classList.add('active');
     document.querySelector('#dashboard-status').style.display = '';
@@ -232,6 +231,17 @@ async function renderDashboard() {
       </div>`;
   });
 
+  document.querySelector('#tab-ranking').addEventListener('click', () => {
+    document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
+    document.querySelector('#tab-ranking').classList.add('active');
+    document.querySelector('#dashboard-status').style.display = 'none';
+
+    const now = new Date();
+    const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+    renderRanking(attendants, reviews, currentMonth);
+  });
+
   document.querySelector('#tab-qrs').addEventListener('click', async () => {
     document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
     document.querySelector('#tab-qrs').classList.add('active');
@@ -240,6 +250,98 @@ async function renderDashboard() {
   });
 
   document.querySelector('#tab-register').addEventListener('click', renderRegistration);
+}
+
+function renderRanking(attendants, reviews, monthValue) {
+  const dashboard = document.querySelector('#dashboard');
+  const [year, month] = monthValue.split('-').map(Number);
+
+  const monthlyReviews = reviews.filter(review => {
+    const date = new Date(review.criada_em);
+    return date.getFullYear() === year && date.getMonth() + 1 === month;
+  });
+
+  const ranking = attendants
+    .filter(person => person.ativo)
+    .map(person => {
+      const own = monthlyReviews.filter(r => r.frentista_id === person.id);
+      const average = own.length
+        ? own.reduce((sum, r) => sum + r.estrelas, 0) / own.length
+        : 0;
+
+      return { ...person, count: own.length, average };
+    })
+    .filter(person => person.count > 0)
+    .sort((a, b) => b.average - a.average || b.count - a.count);
+
+  const averageMonth = monthlyReviews.length
+    ? (monthlyReviews.reduce((sum, r) => sum + r.estrelas, 0) / monthlyReviews.length).toFixed(1)
+    : '—';
+
+  dashboard.style.display = '';
+
+  dashboard.innerHTML = `
+    <div class="ranking-header">
+      <div>
+        <h2>Ranking mensal</h2>
+        <p>Veja a classificação dos frentistas conforme as avaliações recebidas.</p>
+      </div>
+      <label class="field-label" for="ranking-month">Mês de referência</label>
+      <input type="month" id="ranking-month" value="${monthValue}">
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <span>Avaliações no mês</span>
+        <strong>${monthlyReviews.length}</strong>
+      </div>
+      <div class="stat">
+        <span>Frentistas avaliados</span>
+        <strong>${ranking.length}</strong>
+      </div>
+      <div class="stat">
+        <span>Média do mês</span>
+        <strong>${averageMonth} ★</strong>
+      </div>
+    </div>
+
+    <h2>Classificação dos frentistas</h2>
+
+    ${ranking.length ? `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Posição</th>
+              <th>Frentista</th>
+              <th>Média</th>
+              <th>Avaliações</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ranking.map((person, index) => `
+              <tr>
+                <td>${index + 1}º</td>
+                <td>${escapeHtml(person.nome)}</td>
+                <td><strong>${person.average.toFixed(1)} ★</strong></td>
+                <td>${person.count}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    ` : '<p>Ainda não existem avaliações registradas neste mês.</p>'}
+
+    <p class="qr-note">
+      Em caso de empate na média, aparece primeiro quem recebeu mais avaliações.
+    </p>
+  `;
+
+  document.querySelector('#ranking-month').addEventListener('change', event => {
+    if (event.target.value) {
+      renderRanking(attendants, reviews, event.target.value);
+    }
+  });
 }
 
 async function renderRegistration() {
@@ -346,4 +448,3 @@ async function renderQrCodes(attendants) {
 
 if (location.pathname.startsWith('/admin')) adminPage();
 else customerPage();
-
