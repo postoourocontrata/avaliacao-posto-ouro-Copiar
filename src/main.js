@@ -36,19 +36,353 @@ function setupError() {
 }
 
 async function customerPage() {
-  if (!supabase || !qrToken) {
+  const generalQR = params.get('geral') === '1';
+
+  if (!supabase) {
+    setupError();
+    return;
+  }
+
+  // AVALIAÇÃO PELO QR CODE GERAL
+  if (generalQR) {
+    shell(`
+      <section class="panel center customer-panel">
+        <div class="customer-kicker">POSTO OURO</div>
+        <h1 class="customer-title">Como foi seu atendimento?</h1>
+        <p class="customer-subtitle">
+          Selecione quem realizou seu atendimento e conte como foi sua experiência.
+        </p>
+        <p>Carregando frentistas...</p>
+      </section>
+    `);
+
+    const { data: attendants, error } = await supabase.rpc(
+      'listar_frentistas_para_avaliacao'
+    );
+
+    if (error || !attendants?.length) {
+      shell(`
+        <section class="panel center customer-panel">
+          <div class="customer-kicker">POSTO OURO</div>
+          <h1 class="customer-title">Não foi possível carregar a lista</h1>
+          <p class="customer-subtitle">
+            Tente novamente mais tarde ou solicite ajuda a um colaborador.
+          </p>
+        </section>
+      `);
+      console.error(error);
+      return;
+    }
+
+    shell(`
+      <section class="panel center customer-panel">
+        <div class="customer-kicker">POSTO OURO</div>
+        <h1 class="customer-title">Como foi seu atendimento?</h1>
+        <p class="customer-subtitle">
+          Sua opinião faz a diferença!
+        </p>
+
+        <label class="field-label" for="general-attendant">
+          Qual frentista realizou seu atendimento?
+        </label>
+
+        <select id="general-attendant" required>
+          <option value="">Selecione o frentista</option>
+          ${attendants.map(person => `
+            <option value="${escapeHtml(person.id)}">
+              ${escapeHtml(person.nome)}
+            </option>
+          `).join('')}
+        </select>
+
+        <p class="customer-question">
+          Como você avalia o atendimento?
+        </p>
+
+        <div class="stars customer-stars" role="group" aria-label="Nota do atendimento">
+          ${[1,2,3,4,5].map(n => `
+            <button class="star customer-star" type="button"
+              data-rating="${n}"
+              aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>
+          `).join('')}
+        </div>
+
+        <div id="rating-label" class="rating-label customer-rating-label">
+          Toque nas estrelas para escolher sua nota.
+        </div>
+
+        <label class="field-label" for="comment">
+          Quer deixar um comentário? (opcional)
+        </label>
+
+        <textarea id="comment" class="customer-comment-box"
+          maxlength="500"
+          placeholder="Conte como foi sua experiência..."></textarea>
+
+        <button id="send" class="primary customer-submit" disabled>
+          Enviar avaliação
+        </button>
+
+        <p id="feedback" class="feedback" aria-live="polite"></p>
+
+        <small class="privacy customer-privacy">
+          Sua avaliação é anônima. Não solicitamos seu nome ou dados pessoais.
+        </small>
+      </section>
+    `);
+
+    let rating = 0;
+
+    const labels = [
+      '',
+      'Precisamos melhorar',
+      'Regular',
+      'Bom',
+      'Muito bom',
+      'Excelente!'
+    ];
+
+    const stars = [...document.querySelectorAll('.customer-star')];
+
+    stars.forEach(button => {
+      button.addEventListener('click', () => {
+        rating = Number(button.dataset.rating);
+
+        stars.forEach(star => {
+          star.classList.toggle(
+            'selected',
+            Number(star.dataset.rating) <= rating
+          );
+        });
+
+        document.querySelector('#rating-label').textContent = labels[rating];
+        document.querySelector('#send').disabled = false;
+      });
+    });
+
+    document.querySelector('#send').addEventListener('click', async () => {
+      const send = document.querySelector('#send');
+      const feedback = document.querySelector('#feedback');
+      const attendantId = document.querySelector('#general-attendant').value;
+
+      if (!attendantId) {
+        feedback.textContent = 'Selecione o frentista que realizou seu atendimento.';
+        return;
+      }
+
+      if (!rating) {
+        feedback.textContent = 'Escolha uma nota de 1 a 5 estrelas.';
+        return;
+      }
+
+      send.disabled = true;
+      send.textContent = 'Enviando avaliação...';
+
+      const comment =
+        document.querySelector('#comment').value.trim() || null;
+
+      const { error: sendError } = await supabase.rpc(
+        'enviar_avaliacao_geral',
+        {
+          p_frentista_id: attendantId,
+          p_estrelas: rating,
+          p_comentario: comment
+        }
+      );
+
+      if (sendError) {
+        feedback.textContent =
+          'Não foi possível enviar agora. Tente novamente.';
+        send.disabled = false;
+        send.textContent = 'Enviar avaliação';
+        console.error(sendError);
+        return;
+      }
+
+      shell(`
+        <section class="panel center customer-panel customer-success">
+          <div class="customer-kicker">POSTO OURO</div>
+          <div class="success-icon">✓</div>
+          <h1 class="customer-title">Muito obrigado!</h1>
+          <div class="customer-thanks">
+            <p>Sua avaliação foi enviada com sucesso.</p>
+            <div class="customer-final-stars">${'★'.repeat(rating)}</div>
+          </div>
+          <p class="customer-subtitle">
+            Sua opinião ajuda o Posto Ouro a oferecer um atendimento cada vez melhor.
+          </p>
+          <p class="customer-footer-message">
+            Volte sempre. Será um prazer receber você!
+          </p>
+        </section>
+      `);
+    });
+
+    return;
+  }
+
+  // AVALIAÇÃO PELO QR CODE INDIVIDUAL
+  if (!qrToken) {
     shell(`
       <section class="panel center customer-panel">
         <div class="customer-kicker">POSTO OURO</div>
         <h1 class="customer-title">Sua opinião é importante!</h1>
-        <p class="customer-subtitle">Queremos saber como foi sua experiência conosco.</p>
+        <p class="customer-subtitle">
+          Queremos saber como foi sua experiência conosco.
+        </p>
         <div class="customer-attendant">
-          <p>Para avaliar, utilize o QR Code individual disponibilizado pelo frentista.</p>
+          <p>Para avaliar, utilize o QR Code disponibilizado pelo posto.</p>
         </div>
       </section>
     `);
     return;
   }
+
+  shell(`
+    <section class="panel center customer-panel">
+      <div class="customer-kicker">POSTO OURO</div>
+      <h1 class="customer-title">Como foi seu atendimento?</h1>
+      <p class="customer-subtitle">Estamos sempre buscando oferecer a melhor experiência.</p>
+      <p>Carregando...</p>
+    </section>
+  `);
+
+  const { data: attendant, error } = await supabase.rpc(
+    'buscar_frentista_por_qr',
+    { p_token: qrToken }
+  );
+
+  if (error || !attendant?.length) {
+    shell(`
+      <section class="panel center customer-panel">
+        <div class="customer-kicker">POSTO OURO</div>
+        <h1 class="customer-title">QR Code não encontrado</h1>
+        <p class="customer-subtitle">Confira se o código está correto ou solicite ajuda a um colaborador.</p>
+      </section>
+    `);
+    return;
+  }
+
+  const person = attendant[0];
+
+  shell(`
+    <section class="panel center customer-panel">
+      <div class="customer-kicker">POSTO OURO</div>
+      <h1 class="customer-title">Como foi seu atendimento?</h1>
+      <p class="customer-subtitle">Sua opinião faz a diferença!</p>
+
+      <div class="customer-attendant">
+        <small>VOCÊ ESTÁ AVALIANDO</small>
+        <strong>${escapeHtml(person.nome)}</strong>
+      </div>
+
+      <p class="customer-question">Como você avalia o atendimento?</p>
+
+      <div class="stars customer-stars" role="group" aria-label="Nota do atendimento">
+        ${[1,2,3,4,5].map(n => `
+          <button class="star customer-star" type="button"
+            data-rating="${n}"
+            aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>
+        `).join('')}
+      </div>
+
+      <div id="rating-label" class="rating-label customer-rating-label">
+        Toque nas estrelas para escolher sua nota.
+      </div>
+
+      <label class="field-label" for="comment">
+        Quer deixar um comentário? (opcional)
+      </label>
+
+      <textarea id="comment" class="customer-comment-box"
+        maxlength="500"
+        placeholder="Conte como foi sua experiência..."></textarea>
+
+      <button id="send" class="primary customer-submit" disabled>
+        Enviar avaliação
+      </button>
+
+      <p id="feedback" class="feedback" aria-live="polite"></p>
+
+      <small class="privacy customer-privacy">
+        Sua avaliação é anônima. Não solicitamos seu nome ou dados pessoais.
+      </small>
+    </section>
+  `);
+
+  let rating = 0;
+
+  const labels = [
+    '',
+    'Precisamos melhorar',
+    'Regular',
+    'Bom',
+    'Muito bom',
+    'Excelente!'
+  ];
+
+  const stars = [...document.querySelectorAll('.customer-star')];
+
+  stars.forEach(button => {
+    button.addEventListener('click', () => {
+      rating = Number(button.dataset.rating);
+
+      stars.forEach(star => {
+        star.classList.toggle(
+          'selected',
+          Number(star.dataset.rating) <= rating
+        );
+      });
+
+      document.querySelector('#rating-label').textContent = labels[rating];
+      document.querySelector('#send').disabled = false;
+    });
+  });
+
+  document.querySelector('#send').addEventListener('click', async () => {
+    const send = document.querySelector('#send');
+    const feedback = document.querySelector('#feedback');
+
+    send.disabled = true;
+    send.textContent = 'Enviando avaliação...';
+
+    const comment =
+      document.querySelector('#comment').value.trim() || null;
+
+    const { error: sendError } = await supabase.rpc('enviar_avaliacao', {
+      p_token: qrToken,
+      p_estrelas: rating,
+      p_comentario: comment
+    });
+
+    if (sendError) {
+      feedback.textContent =
+        'Não foi possível enviar agora. Tente novamente.';
+      send.disabled = false;
+      send.textContent = 'Enviar avaliação';
+      console.error(sendError);
+      return;
+    }
+
+    shell(`
+      <section class="panel center customer-panel customer-success">
+        <div class="customer-kicker">POSTO OURO</div>
+        <div class="success-icon">✓</div>
+        <h1 class="customer-title">Muito obrigado!</h1>
+        <div class="customer-thanks">
+          <p>Sua avaliação foi enviada com sucesso.</p>
+          <div class="customer-final-stars">${'★'.repeat(rating)}</div>
+        </div>
+        <p class="customer-subtitle">
+          Sua opinião ajuda o Posto Ouro a oferecer um atendimento cada vez melhor.
+        </p>
+        <p class="customer-footer-message">
+          Volte sempre. Será um prazer receber você!
+        </p>
+      </section>
+    `);
+  });
+}
 
   shell(`
     <section class="panel center customer-panel">
