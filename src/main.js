@@ -44,17 +44,7 @@ async function customerPage() {
   }
 
   // AVALIAÇÃO PELO QR CODE GERAL
-  if (generalQR) {
-    shell(`
-      <section class="panel center customer-panel">
-        <div class="customer-kicker">POSTO OURO</div>
-        <h1 class="customer-title">Como foi seu atendimento?</h1>
-        <p class="customer-subtitle">
-          Selecione quem realizou seu atendimento e conte como foi sua experiência.
-        </p>
-        <p>Carregando frentistas...</p>
-      </section>
-    `);
+  if (generalQR) 
 
     const { data: attendants, error } = await supabase.rpc(
       'listar_frentistas_para_avaliacao'
