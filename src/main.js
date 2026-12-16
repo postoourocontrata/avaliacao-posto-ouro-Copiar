@@ -1,3 +1,4 @@
+
 import { createClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
 import './style.css';
@@ -32,7 +33,12 @@ function escapeHtml(value = '') {
 }
 
 function setupError() {
-  shell(`<section class="panel"><h1>Estamos preparando tudo!</h1><p>O sistema ainda precisa ser configurado para receber avaliações. Tente novamente mais tarde.</p></section>`);
+  shell(`
+    <section class="panel">
+      <h1>Estamos preparando tudo!</h1>
+      <p>O sistema ainda precisa ser configurado para receber avaliações. Tente novamente mais tarde.</p>
+    </section>
+  `);
 }
 
 async function customerPage() {
@@ -45,7 +51,6 @@ async function customerPage() {
 
   // AVALIAÇÃO PELO QR CODE GERAL
   if (generalQR) {
-
     const { data: attendants, error } = await supabase.rpc(
       'listar_frentistas_para_avaliacao'
     );
@@ -68,9 +73,7 @@ async function customerPage() {
       <section class="panel center customer-panel">
         <div class="customer-kicker">POSTO OURO</div>
         <h1 class="customer-title">Como foi seu atendimento?</h1>
-        <p class="customer-subtitle">
-          Sua opinião faz a diferença!
-        </p>
+        <p class="customer-subtitle">Sua opinião faz a diferença!</p>
 
         <label class="field-label" for="general-attendant">
           Qual frentista realizou seu atendimento?
@@ -85,9 +88,7 @@ async function customerPage() {
           `).join('')}
         </select>
 
-        <p class="customer-question">
-          Como você avalia o atendimento?
-        </p>
+        <p class="customer-question">Como você avalia o atendimento?</p>
 
         <div class="stars customer-stars" role="group" aria-label="Nota do atendimento">
           ${[1,2,3,4,5].map(n => `
@@ -333,6 +334,11 @@ async function customerPage() {
     const send = document.querySelector('#send');
     const feedback = document.querySelector('#feedback');
 
+    if (!rating) {
+      feedback.textContent = 'Escolha uma nota de 1 a 5 estrelas.';
+      return;
+    }
+
     send.disabled = true;
     send.textContent = 'Enviando avaliação...';
 
@@ -374,163 +380,24 @@ async function customerPage() {
   });
 }
 
-  shell(`
-    <section class="panel center customer-panel">
-      <div class="customer-kicker">POSTO OURO</div>
-      <h1 class="customer-title">Como foi seu atendimento?</h1>
-      <p class="customer-subtitle">Estamos sempre buscando oferecer a melhor experiência.</p>
-      <p>Carregando...</p>
-    </section>
-  `);
-
-  const { data: attendant, error } = await supabase.rpc(
-    'buscar_frentista_por_qr',
-    { p_token: qrToken }
-  );
-
-  if (error || !attendant?.length) {
-    shell(`
-      <section class="panel center customer-panel">
-        <div class="customer-kicker">POSTO OURO</div>
-        <h1 class="customer-title">QR Code não encontrado</h1>
-        <p class="customer-subtitle">Confira se o código está correto ou solicite ajuda a um colaborador.</p>
-      </section>
-    `);
-    return;
-  }
-
-  const person = attendant[0];
-
-  shell(`
-    <section class="panel center customer-panel">
-      <div class="customer-kicker">POSTO OURO</div>
-      <h1 class="customer-title">Como foi seu atendimento?</h1>
-      <p class="customer-subtitle">Sua opinião faz a diferença!</p>
-
-      <div class="customer-attendant">
-        <small>VOCÊ ESTÁ AVALIANDO</small>
-        <strong>${escapeHtml(person.nome)}</strong>
-      </div>
-
-      <p class="customer-question">Como você avalia o atendimento?</p>
-
-      <div class="stars customer-stars" role="group" aria-label="Nota do atendimento">
-        ${[1,2,3,4,5].map(n => `
-          <button class="star customer-star" type="button"
-            data-rating="${n}"
-            aria-label="${n} estrela${n > 1 ? 's' : ''}">★</button>
-        `).join('')}
-      </div>
-
-      <div id="rating-label" class="rating-label customer-rating-label">
-        Toque nas estrelas para escolher sua nota.
-      </div>
-
-      <label class="field-label" for="comment">
-        Quer deixar um comentário? (opcional)
-      </label>
-
-      <textarea id="comment" class="customer-comment-box"
-        maxlength="500"
-        placeholder="Conte como foi sua experiência..."></textarea>
-
-      <button id="send" class="primary customer-submit" disabled>
-        Enviar avaliação
-      </button>
-
-      <p id="feedback" class="feedback" aria-live="polite"></p>
-
-      <small class="privacy customer-privacy">
-        Sua avaliação é anônima. Não solicitamos seu nome ou dados pessoais.
-      </small>
-    </section>
-  `);
-
-  let rating = 0;
-
-  const labels = [
-    '',
-    'Precisamos melhorar',
-    'Regular',
-    'Bom',
-    'Muito bom',
-    'Excelente!'
-  ];
-
-  const stars = [...document.querySelectorAll('.customer-star')];
-
-  stars.forEach(button => {
-    button.addEventListener('click', () => {
-      rating = Number(button.dataset.rating);
-
-      stars.forEach(star => {
-        star.classList.toggle(
-          'selected',
-          Number(star.dataset.rating) <= rating
-        );
-      });
-
-      document.querySelector('#rating-label').textContent = labels[rating];
-      document.querySelector('#send').disabled = false;
-    });
-  });
-
-  document.querySelector('#send').addEventListener('click', async () => {
-    const send = document.querySelector('#send');
-    const feedback = document.querySelector('#feedback');
-
-    send.disabled = true;
-    send.textContent = 'Enviando avaliação...';
-
-    const comment =
-      document.querySelector('#comment').value.trim() || null;
-
-    const { error: sendError } = await supabase.rpc('enviar_avaliacao', {
-      p_token: qrToken,
-      p_estrelas: rating,
-      p_comentario: comment
-    });
-
-    if (sendError) {
-      feedback.textContent =
-        'Não foi possível enviar agora. Tente novamente.';
-      send.disabled = false;
-      send.textContent = 'Enviar avaliação';
-      return;
-    }
-
-    shell(`
-      <section class="panel center customer-panel customer-success">
-        <div class="customer-kicker">POSTO OURO</div>
-        <div class="success-icon">✓</div>
-        <h1 class="customer-title">Muito obrigado!</h1>
-        <div class="customer-thanks">
-          <p>Sua avaliação foi enviada com sucesso.</p>
-          <div class="customer-final-stars">${'★'.repeat(rating)}</div>
-        </div>
-        <p class="customer-subtitle">
-          Sua opinião ajuda o Posto Ouro a oferecer um atendimento cada vez melhor.
-        </p>
-        <p class="customer-footer-message">
-          Volte sempre. Será um prazer receber você!
-        </p>
-      </section>
-    `);
-  });
-}
-
 async function adminPage() {
   if (!supabase) return setupError();
 
-  shell(`<section class="panel"><div class="eyebrow">ÁREA RESTRITA</div><h1>Painel administrativo</h1><p>Entre com o usuário e a senha cadastrados no Supabase.</p>
-    <form id="login" class="login-form">
-      <label class="field-label">E-mail</label>
-      <input id="email" type="email" required autocomplete="username" placeholder="seu e-mail">
-      <label class="field-label">Senha</label>
-      <input id="password" type="password" required autocomplete="current-password" placeholder="Sua senha">
-      <button class="primary">Entrar</button>
-      <p id="feedback" class="feedback"></p>
-    </form></section>`);
+  shell(`
+    <section class="panel">
+      <div class="eyebrow">ÁREA RESTRITA</div>
+      <h1>Painel administrativo</h1>
+      <p>Entre com o usuário e a senha cadastrados no Supabase.</p>
+      <form id="login" class="login-form">
+        <label class="field-label">E-mail</label>
+        <input id="email" type="email" required autocomplete="username" placeholder="seu e-mail">
+        <label class="field-label">Senha</label>
+        <input id="password" type="password" required autocomplete="current-password" placeholder="Sua senha">
+        <button class="primary">Entrar</button>
+        <p id="feedback" class="feedback"></p>
+      </form>
+    </section>
+  `);
 
   document.querySelector('#login').addEventListener('submit', async e => {
     e.preventDefault();
@@ -552,22 +419,24 @@ async function adminPage() {
 }
 
 async function renderDashboard() {
-  shell(`<section class="panel">
-    <div class="dashboard-head">
-      <div><div class="eyebrow">GESTÃO DE ATENDIMENTO</div><h1>Dashboard</h1></div>
-      <button id="logout" class="secondary">Sair</button>
-    </div>
-    <div class="admin-tabs">
-      <button class="admin-tab active" id="tab-results">Resultados</button>
-      <button class="admin-tab" id="tab-ranking">Ranking mensal</button>
-      <button class="admin-tab" id="tab-evolution">Evolução individual</button>
-      <button class="admin-tab" id="tab-reports">Relatórios mensais</button>
-      <button class="admin-tab" id="tab-qrs">QR Codes</button>
-      <button class="admin-tab" id="tab-register">Cadastrar colaborador</button>
-    </div>
-    <p id="dashboard-status">Carregando avaliações...</p>
-    <div id="dashboard"></div>
-  </section>`);
+  shell(`
+    <section class="panel">
+      <div class="dashboard-head">
+        <div><div class="eyebrow">GESTÃO DE ATENDIMENTO</div><h1>Dashboard</h1></div>
+        <button id="logout" class="secondary">Sair</button>
+      </div>
+      <div class="admin-tabs">
+        <button class="admin-tab active" id="tab-results">Resultados</button>
+        <button class="admin-tab" id="tab-ranking">Ranking mensal</button>
+        <button class="admin-tab" id="tab-evolution">Evolução individual</button>
+        <button class="admin-tab" id="tab-reports">Relatórios mensais</button>
+        <button class="admin-tab" id="tab-qrs">QR Codes</button>
+        <button class="admin-tab" id="tab-register">Cadastrar colaborador</button>
+      </div>
+      <p id="dashboard-status">Carregando avaliações...</p>
+      <div id="dashboard"></div>
+    </section>
+  `);
 
   document.querySelector('#logout').addEventListener('click', async () => {
     await supabase.auth.signOut();
@@ -584,6 +453,7 @@ async function renderDashboard() {
   if (aError || rError) {
     document.querySelector('#dashboard-status').textContent =
       'Não foi possível carregar os dados. Confira se este usuário está autorizado como administrador no Supabase.';
+    console.error(aError || rError);
     return;
   }
 
@@ -1082,13 +952,25 @@ async function renderRegistration() {
 async function renderQrCodes(attendants) {
   const dashboard = document.querySelector('#dashboard');
   dashboard.style.display = '';
-  dashboard.innerHTML = '<p>Gerando QR Codes individuais...</p>';
+  dashboard.innerHTML = '<p>Gerando QR Codes...</p>';
 
   try {
     const activeAttendants = attendants.filter(person => person.ativo);
 
+    // QR CODE GERAL
+    const generalLink = `${location.origin}/?geral=1`;
+
+    const generalImage = await QRCode.toDataURL(generalLink, {
+      width: 320,
+      margin: 2,
+      errorCorrectionLevel: 'H',
+      color: { dark: '#092d50', light: '#ffffff' }
+    });
+
+    // QR CODES INDIVIDUAIS
     const cards = await Promise.all(activeAttendants.map(async person => {
       const link = `${location.origin}/?qr=${encodeURIComponent(person.qr_token)}`;
+
       const image = await QRCode.toDataURL(link, {
         width: 320,
         margin: 2,
@@ -1102,25 +984,49 @@ async function renderQrCodes(attendants) {
     dashboard.innerHTML = `
       <div class="qr-toolbar no-print">
         <div>
-          <h2>QR Codes dos frentistas</h2>
-          <p>Cada código identifica individualmente o atendimento.</p>
+          <h2>QR Codes de avaliação</h2>
+          <p>Utilize o código geral ou os códigos individuais dos frentistas.</p>
         </div>
         <button id="print-qrs" class="primary print-button">Imprimir todos</button>
       </div>
+
       <div id="qr-print-area" class="qr-grid">
+
+        <article class="qr-card">
+          <img src="${generalImage}" alt="QR Code geral de avaliação do Posto Ouro">
+          <h3>QR Code geral</h3>
+          <p>CLIENTE ESCOLHE O FRENTISTA</p>
+          <a class="download-qr no-print"
+            href="${generalImage}"
+            download="QR-Code-Geral-Posto-Ouro.png">
+            Baixar PNG
+          </a>
+        </article>
+
         ${cards.map(card => `
           <article class="qr-card">
             <img src="${card.image}" alt="QR Code de ${escapeHtml(card.nome)}">
             <h3>${escapeHtml(card.nome)}</h3>
             <p>APONTE A CÂMERA E AVALIE</p>
-            <a class="download-qr no-print" href="${card.image}" download="QR-${escapeHtml(card.nome.replace(/[^a-z0-9]/gi, '-'))}.png">Baixar PNG</a>
+            <a class="download-qr no-print"
+              href="${card.image}"
+              download="QR-${escapeHtml(card.nome.replace(/[^a-z0-9]/gi, '-'))}.png">
+              Baixar PNG
+            </a>
           </article>
         `).join('')}
-      </div>
-      ${cards.length ? '' : '<p>Nenhum frentista ativo encontrado.</p>'}
-      <p class="qr-note no-print">Os códigos são individuais. Entregue a cada frentista somente o seu próprio QR Code.</p>`;
 
-    document.querySelector('#print-qrs').addEventListener('click', () => window.print());
+      </div>
+
+      <p class="qr-note no-print">
+        O QR Code geral permite que o cliente selecione o frentista.
+        Os códigos individuais identificam automaticamente cada atendimento.
+      </p>
+    `;
+
+    document.querySelector('#print-qrs').addEventListener('click', () => {
+      window.print();
+    });
 
   } catch (error) {
     dashboard.innerHTML = '<p class="feedback">Não foi possível gerar os QR Codes. Atualize a página e tente novamente.</p>';
