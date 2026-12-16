@@ -44,7 +44,7 @@ async function customerPage() {
   }
 
   // AVALIAÇÃO PELO QR CODE GERAL
-  if (generalQR) 
+  if (generalQR) {
 
     const { data: attendants, error } = await supabase.rpc(
       'listar_frentistas_para_avaliacao'
