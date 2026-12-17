@@ -375,69 +375,40 @@ async function customerPage() {
   });
 }
 
+// PAINEL ADMINISTRATIVO SEM LOGIN
 async function adminPage() {
-  if (!supabase) return setupError();
+  if (!supabase) {
+    setupError();
+    return;
+  }
 
-  shell(`
-    <section class="panel">
-      <div class="eyebrow">ÁREA RESTRITA</div>
-      <h1>Painel administrativo</h1>
-      <p>Entre com o usuário e a senha cadastrados no Supabase.</p>
-      <form id="login" class="login-form">
-        <label class="field-label">E-mail</label>
-        <input id="email" type="email" required autocomplete="username" placeholder="seu e-mail">
-        <label class="field-label">Senha</label>
-        <input id="password" type="password" required autocomplete="current-password" placeholder="Sua senha">
-        <button class="primary">Entrar</button>
-        <p id="feedback" class="feedback"></p>
-      </form>
-    </section>
-  `);
-
-  document.querySelector('#login').addEventListener('submit', async e => {
-    e.preventDefault();
-    const feedback = document.querySelector('#feedback');
-    feedback.textContent = 'Verificando acesso...';
-
-    const { error } = await supabase.auth.signInWithPassword({
-      email: document.querySelector('#email').value,
-      password: document.querySelector('#password').value
-    });
-
-    if (error) {
-      feedback.textContent = 'Não foi possível entrar. Confira o e-mail e a senha.';
-      return;
-    }
-
-    await renderDashboard();
-  });
+  await renderDashboard();
 }
 
+// CARREGAR PAINEL
 async function renderDashboard() {
   shell(`
-    <section class="panel">
-      <div class="dashboard-head">
-        <div><div class="eyebrow">GESTÃO DE ATENDIMENTO</div><h1>Dashboard</h1></div>
-        <button id="logout" class="secondary">Sair</button>
-      </div>
+    <section class="panel admin-panel">
+      <div class="eyebrow">GESTÃO DE ATENDIMENTO</div>
+      <h1>Painel administrativo</h1>
+
       <div class="admin-tabs">
-        <button class="admin-tab active" id="tab-results">Resultados</button>
-        <button class="admin-tab" id="tab-ranking">Ranking mensal</button>
-        <button class="admin-tab" id="tab-evolution">Evolução individual</button>
-        <button class="admin-tab" id="tab-reports">Relatórios mensais</button>
-        <button class="admin-tab" id="tab-qrs">QR Codes</button>
-        <button class="admin-tab" id="tab-register">Cadastrar colaborador</button>
-        <button class="admin-tab" id="tab-manage">Gerenciar frentistas</button>
+        <button id="tab-results" class="admin-tab active">Resultados</button>
+        <button id="tab-ranking" class="admin-tab">Ranking mensal</button>
+        <button id="tab-evolution" class="admin-tab">Evolução individual</button>
+        <button id="tab-reports" class="admin-tab">Relatórios mensais</button>
+        <button id="tab-qrs" class="admin-tab">QR Codes</button>
+        <button id="tab-register" class="admin-tab">Cadastrar colaborador</button>
+        <button id="tab-manage" class="admin-tab">Gerenciar frentistas</button>
       </div>
-      <p id="dashboard-status">Carregando avaliações...</p>
+
+      <p id="dashboard-status" class="feedback" aria-live="polite">
+        Carregando avaliações...
+      </p>
+
       <div id="dashboard"></div>
     </section>
   `);
-
-  document.querySelector('#logout').addEventListener('click', async () => {
-    await supabase.auth.signOut();
-    adminPage();
-  });
 
   const [{ data: attendants, error: aError }, { data: reviews, error: rError }] = await Promise.all([
     supabase.rpc('listar_frentistas_com_qr'),
@@ -448,7 +419,7 @@ async function renderDashboard() {
 
   if (aError || rError) {
     document.querySelector('#dashboard-status').textContent =
-      'Não foi possível carregar os dados. Confira se este usuário está autorizado como administrador no Supabase.';
+      'Não foi possível carregar os dados. Verifique as permissões de acesso público no Supabase.';
     console.error(aError || rError);
     return;
   }
@@ -556,7 +527,6 @@ async function renderDashboard() {
 
   document.querySelector('#tab-register').addEventListener('click', renderRegistration);
 
-  // NOVA ABA: GERENCIAR FRENTISTAS
   document.querySelector('#tab-manage').addEventListener('click', () => {
     renderManagement(attendants);
   });
@@ -734,7 +704,6 @@ function renderMonthlyReport(attendants, reviews, monthValue) {
 
   const [year, month] = monthValue.split('-').map(Number);
   const previousDate = new Date(year, month - 2, 1);
-  const previousMonthValue = `${previousDate.getFullYear()}-${String(previousDate.getMonth() + 1).padStart(2, '0')}`;
 
   const selectedReviews = reviews.filter(review => {
     const date = new Date(review.criada_em);
@@ -950,7 +919,7 @@ async function renderRegistration() {
   });
 }
 
-// NOVA FUNÇÃO: GERENCIAR FRENTISTAS
+// GERENCIAR FRENTISTAS
 function renderManagement(attendants) {
   const dashboard = document.querySelector('#dashboard');
 
@@ -1073,7 +1042,6 @@ function renderManagement(attendants) {
         return;
       }
 
-      // Atualiza os dados e retorna à aba de gerenciamento.
       await renderDashboard();
       document.querySelector('#tab-manage').click();
     });
