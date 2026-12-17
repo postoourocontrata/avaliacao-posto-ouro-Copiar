@@ -1,4 +1,3 @@
-
 import { createClient } from '@supabase/supabase-js';
 import QRCode from 'qrcode';
 import './style.css';
@@ -16,9 +15,7 @@ function shell(content) {
     <main class="page">
       <header class="brand">
         <img src="/logo-posto-ouro.webp" alt="Posto Ouro" class="brand-logo">
-        <div>
-          <span>Qualidade e confiança em cada parada.</span>
-        </div>
+        <div><span>Qualidade e confiança em cada parada.</span></div>
       </header>
       ${content}
       <footer>Time Ouro, juntos por um ambiente melhor.</footer>
@@ -123,7 +120,6 @@ async function customerPage() {
     `);
 
     let rating = 0;
-
     const labels = [
       '',
       'Precisamos melhorar',
@@ -302,7 +298,6 @@ async function customerPage() {
   `);
 
   let rating = 0;
-
   const labels = [
     '',
     'Precisamos melhorar',
@@ -432,6 +427,7 @@ async function renderDashboard() {
         <button class="admin-tab" id="tab-reports">Relatórios mensais</button>
         <button class="admin-tab" id="tab-qrs">QR Codes</button>
         <button class="admin-tab" id="tab-register">Cadastrar colaborador</button>
+        <button class="admin-tab" id="tab-manage">Gerenciar frentistas</button>
       </div>
       <p id="dashboard-status">Carregando avaliações...</p>
       <div id="dashboard"></div>
@@ -559,6 +555,11 @@ async function renderDashboard() {
   });
 
   document.querySelector('#tab-register').addEventListener('click', renderRegistration);
+
+  // NOVA ABA: GERENCIAR FRENTISTAS
+  document.querySelector('#tab-manage').addEventListener('click', () => {
+    renderManagement(attendants);
+  });
 }
 
 function renderRanking(attendants, reviews, monthValue) {
@@ -946,6 +947,136 @@ async function renderRegistration() {
 
     await renderDashboard();
     document.querySelector('#tab-qrs').click();
+  });
+}
+
+// NOVA FUNÇÃO: GERENCIAR FRENTISTAS
+function renderManagement(attendants) {
+  const dashboard = document.querySelector('#dashboard');
+
+  document.querySelectorAll('.admin-tab').forEach(tab => tab.classList.remove('active'));
+  document.querySelector('#tab-manage').classList.add('active');
+  document.querySelector('#dashboard-status').style.display = 'none';
+
+  dashboard.style.display = '';
+
+  const activeAttendants = attendants.filter(person => person.ativo);
+  const inactiveAttendants = attendants.filter(person => !person.ativo);
+
+  dashboard.innerHTML = `
+    <h2>Gerenciar frentistas</h2>
+    <p>
+      Nesta área você pode inativar colaboradores desligados.
+      O histórico de avaliações será preservado.
+    </p>
+
+    <div class="stats">
+      <div class="stat">
+        <span>Colaboradores ativos</span>
+        <strong>${activeAttendants.length}</strong>
+      </div>
+      <div class="stat">
+        <span>Colaboradores inativos</span>
+        <strong>${inactiveAttendants.length}</strong>
+      </div>
+    </div>
+
+    <h2>Colaboradores ativos</h2>
+
+    ${activeAttendants.length ? `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Status</th>
+              <th>Ação</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${activeAttendants.map(person => `
+              <tr>
+                <td>${escapeHtml(person.nome)}</td>
+                <td>Ativo</td>
+                <td>
+                  <button
+                    type="button"
+                    class="secondary deactivate-attendant"
+                    data-id="${escapeHtml(person.id)}"
+                    data-name="${escapeHtml(person.nome)}">
+                    Inativar
+                  </button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    ` : '<p>Não há colaboradores ativos cadastrados.</p>'}
+
+    <h2>Colaboradores inativos</h2>
+
+    ${inactiveAttendants.length ? `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${inactiveAttendants.map(person => `
+              <tr>
+                <td>${escapeHtml(person.nome)}</td>
+                <td>Inativo</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    ` : '<p>Ainda não há colaboradores inativos.</p>'}
+
+    <p id="manage-feedback" class="feedback" aria-live="polite"></p>
+
+    <p class="qr-note">
+      Ao inativar um colaborador, ele deixa de aparecer nas opções de avaliação
+      e seus QR Codes individuais deixam de funcionar. As avaliações antigas
+      continuam armazenadas.
+    </p>
+  `;
+
+  document.querySelectorAll('.deactivate-attendant').forEach(button => {
+    button.addEventListener('click', async () => {
+      const id = button.dataset.id;
+      const name = button.dataset.name;
+
+      const confirmed = window.confirm(
+        `Deseja realmente inativar ${name}?\n\nO colaborador deixará de aparecer para novas avaliações, mas o histórico será mantido.`
+      );
+
+      if (!confirmed) return;
+
+      button.disabled = true;
+      button.textContent = 'Inativando...';
+
+      const { error } = await supabase.rpc('inativar_frentista', {
+        p_frentista_id: id
+      });
+
+      if (error) {
+        const feedback = document.querySelector('#manage-feedback');
+        feedback.textContent = 'Não foi possível inativar o colaborador. Tente novamente.';
+        button.disabled = false;
+        button.textContent = 'Inativar';
+        console.error(error);
+        return;
+      }
+
+      // Atualiza os dados e retorna à aba de gerenciamento.
+      await renderDashboard();
+      document.querySelector('#tab-manage').click();
+    });
   });
 }
 
